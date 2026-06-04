@@ -18,8 +18,6 @@ import RememberMapView from "./RememberMapView";
 
 import { detectSchoolFromSearch } from "@/lib/detectSchool";
 
-  // ✅ school search HERE
-import FlyToSchool from "./search/FlyToSchool";
 import { useMapEvents } from "react-leaflet";
 
 // @for clustering
@@ -53,15 +51,11 @@ export default function MapClient({ category, search }: Props) {
   // ✅ debounce search HERE
   const debouncedSearch = useDebounce(search, 400);
 
-
   // ✅ parse search
-  const [maxPrice, setMaxPrice] = useState<number | undefined>(undefined);
-  const [, setActiveCategory] = useState(category);
+  const [maxPrice] = useState<number | undefined>(undefined);
 
   // ✅ detect school
-
   const detectedSchool = detectSchoolFromSearch(debouncedSearch);
-
 
   // ✅ database filtering
   const properties = usePropertySearch({
@@ -71,10 +65,7 @@ export default function MapClient({ category, search }: Props) {
     maxPrice,
   });
 
-  const { user } = useAuth();
-
-  console.log(user);
-
+  useAuth();
 
   return (
     <div className="h-full w-full">
@@ -91,12 +82,6 @@ export default function MapClient({ category, search }: Props) {
 
         <RememberMapView />
         <MapBoundsListener setBounds={setBounds} />
-
-        <FlyToSchool
-          search={search}
-          setCategory={setActiveCategory}
-          setMaxPrice={setMaxPrice}
-        />
 
         <MapAutoFit properties={properties} />
 
@@ -149,8 +134,7 @@ export default function MapClient({ category, search }: Props) {
 
       </MapContainer>
 
-
-<PreviewCard property={selected} school={detectedSchool} />
+      <PreviewCard property={selected} school={detectedSchool} />
     </div>
   );
 }

@@ -3,8 +3,9 @@
 import { Property } from "@/components/map/types";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { toggleSaved } from "@/lib/saved";
 import Image from "next/image";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useState } from "react";
 
 export default function SavedPropertyCard({
   property,
@@ -14,11 +15,26 @@ export default function SavedPropertyCard({
   onRemove: (id: string) => void;
 }) {
   const router = useRouter();
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
 
-  const handleRemove = (e: React.MouseEvent) => {
+  const handleRemove = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    toggleSaved(property.id);
-    onRemove(property.id);
+    if (!user || loading) return;
+
+    setLoading(true);
+    try {
+      await fetch("/api/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id, propertyId: property.id }),
+      });
+      onRemove(property.id);
+    } catch (err) {
+      console.error("Failed to remove saved property", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -32,7 +48,7 @@ export default function SavedPropertyCard({
       {/* IMAGE WRAPPER */}
       <div className="relative overflow-hidden rounded-2xl bg-gray-100 h-64 w-full">
         <Image
-          src={property.images?.[0] || "/placeholder.jpg"}
+          src={property.images?.[0] || property.image_url || "/placeholder.jpg"}
           alt={property.title}
           fill
           className="
@@ -52,12 +68,14 @@ export default function SavedPropertyCard({
         {/* HEART BUTTON */}
         <button
           onClick={handleRemove}
+          disabled={loading}
           className="
             absolute top-3 right-3
             bg-white/95 hover:bg-white
             p-2 rounded-full shadow-md
             transition-all duration-200
             hover:scale-105
+            disabled:opacity-50
           "
         >
           <Heart

@@ -8,6 +8,7 @@ export async function GET(
   // ✅ unwrap the params Promise (Next 15 requirement)
   const { id } = await context.params;
 
+
   if (!id) {
     return NextResponse.json(
       { error: "Property ID is required" },
@@ -15,17 +16,10 @@ export async function GET(
     );
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
-
-  if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json(
-      { error: "Internal Server Error: Supabase configuration missing" },
-      { status: 500 }
-    );
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseKey);
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL as string,
+    process.env.SUPABASE_SERVICE_ROLE_KEY as string
+  );
 
   const { data, error } = await supabase
     .from("properties")

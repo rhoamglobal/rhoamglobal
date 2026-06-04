@@ -5,42 +5,56 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Property } from "./types";
 import { useEffect, useState } from "react";
-import { isSaved, toggleSaved } from "@/lib/saved";
 import { Heart } from "lucide-react";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 import { getDistanceKm, kmToWalkMinutes } from "@/lib/distance";
 
-type School = {
-  name: string;
-  lat: number;
-  lng: number;
-};
-
 export default function PreviewCard({
   property,
-  school, // ✅ now a school OBJECT
+  school,
 }: {
   property: Property | null;
-  school?: School | null;
+  school?: {
+    name: string;
+    lat: number;
+    lng: number;
+  } | null;
 }) {
   const router = useRouter();
-
+  const { user } = useAuth();
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-useEffect(() => {
-  if (property) {
-    const timer = setTimeout(() => {
-      setSaved(isSaved(property.id));
-    }, 0);
-    return () => clearTimeout(timer);
-  }
-}, [property]);
+  useEffect(() => {
+    if (property && user) {
+      // Check if property is saved for this user
+      fetch(`/api/save/check?userId=${user.id}&propertyId=${property.id}`)
+        .then((res) => res.json())
+        .then((data) => setSaved(data.saved))
+        .catch(() => setSaved(false));
+    }
+  }, [property, user]);
 
-const handleSave = () => {
-  if (!property) return;
-  const state = toggleSaved(property.id); // ✅ correct name
-  setSaved(state);
-};
+  const handleSave = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!property || !user || loading) return;
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id, propertyId: property.id }),
+      });
+      const data = await res.json();
+      setSaved(data.saved);
+    } catch (err) {
+      console.error("Failed to save property", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   let distanceInfo: string | null = null;
 
@@ -93,6 +107,7 @@ const handleSave = () => {
               cursor: "pointer",
               boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
               zIndex: 10,
+              opacity: loading ? 0.6 : 1,
             }}
           >
             <Heart

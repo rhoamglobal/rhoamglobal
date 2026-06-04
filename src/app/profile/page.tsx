@@ -2,18 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { Heart, LogOut, Home } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { supabase } from "@/lib/supabase";
-import { getSaved } from "@/lib/saved";
 // protected routes
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 
 export default function ProfilePage() {
   const { user } = useAuth();
   const router = useRouter();
+  const [savedCount, setSavedCount] = useState(0);
 
-  const savedCount = getSaved().length;
+  useEffect(() => {
+    if (user) {
+      fetch(`/api/saved?userId=${user.id}`)
+        .then((res) => res.json())
+        .then((data) => setSavedCount(data.length))
+        .catch(() => setSavedCount(0));
+    }
+  }, [user]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
